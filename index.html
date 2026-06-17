@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="宏观微观一体化交通组织仿真与分析平台 - 专业交通规划仿真工具">
+  <title>宏观微观一体化交通组织仿真与分析平台</title>
+  <link rel="stylesheet" href="css/login.css">
+</head>
+
+<body>
+  <div class="login-bg">
+    <canvas id="bgCanvas"></canvas>
+    <div class="grid-lines"></div>
+  </div>
+
+  <div class="login-container">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="24" cy="24" r="22" stroke="#1a56db" stroke-width="2" opacity="0.4" />
+            <circle cx="24" cy="24" r="14" stroke="#1a56db" stroke-width="1.5" opacity="0.6" />
+            <!-- 路网图形 -->
+            <line x1="24" y1="8" x2="24" y2="40" stroke="#1a56db" stroke-width="2" />
+            <line x1="8" y1="24" x2="40" y2="24" stroke="#1a56db" stroke-width="2" />
+            <line x1="12" y1="12" x2="36" y2="36" stroke="#0d9488" stroke-width="1.5" opacity="0.7" />
+            <line x1="36" y1="12" x2="12" y2="36" stroke="#0d9488" stroke-width="1.5" opacity="0.7" />
+            <circle cx="24" cy="24" r="3" fill="#1a56db" />
+            <circle cx="24" cy="12" r="2" fill="#0d9488" />
+            <circle cx="24" cy="36" r="2" fill="#0d9488" />
+            <circle cx="12" cy="24" r="2" fill="#0d9488" />
+            <circle cx="36" cy="24" r="2" fill="#0d9488" />
+            <!-- 移动的车辆指示点 -->
+            <circle cx="18" cy="18" r="1.5" fill="#60a5fa" class="pulse-dot" />
+            <circle cx="30" cy="30" r="1.5" fill="#60a5fa" />
+            <circle cx="30" cy="18" r="1.5" fill="#34d399" />
+          </svg>
+        </div>
+        <h1 class="brand-title">宏观微观一体化交通组织仿真与分析平台</h1>
+        <p class="brand-sub">Macro-Micro Integrated Traffic Simulation & Analysis Platform</p>
+      </div>
+
+      <form class="login-form" id="loginForm">
+        <div class="form-group">
+          <label class="form-label">用户名</label>
+          <div class="input-wrap">
+            <svg class="input-icon" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+            </svg>
+            <input type="text" id="username" class="form-input" placeholder="请输入用户名" autocomplete="username">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">密码</label>
+          <div class="input-wrap">
+            <svg class="input-icon" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd"
+                d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                clip-rule="evenodd" />
+            </svg>
+            <input type="password" id="password" class="form-input" placeholder="请输入密码" autocomplete="current-password">
+            <button type="button" class="toggle-pw" id="togglePw">
+              <svg id="eyeShow" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                <path fill-rule="evenodd"
+                  d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
+                  clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="rememberMe" checked>
+            <span class="checkmark"></span>
+            记住登录状态
+          </label>
+          <a href="#" class="forgot-link">忘记密码?</a>
+        </div>
+
+        <div id="loginError" class="login-error" style="display:none"></div>
+
+        <button type="submit" class="login-btn" id="loginBtn">
+          <span class="btn-text">登录系统</span>
+          <span class="btn-loading" style="display:none">
+            <svg class="spin" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.3" />
+              <path d="M12 2a10 10 0 0110 10" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </span>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <div class="system-info">
+          <span>版本 1.0</span>
+          <span class="dot-sep">·</span>
+          <span id="currentTime"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 背景动态路网动画
+    (function () {
+      const canvas = document.getElementById('bgCanvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, nodes, edges, particles;
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+        initNetwork();
+      }
+
+      function initNetwork() {
+        nodes = [];
+        edges = [];
+        particles = [];
+        // 生成网格节点
+        const cols = Math.ceil(W / 120) + 1;
+        const rows = Math.ceil(H / 100) + 1;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            nodes.push({
+              x: c * 120 + (r % 2 === 0 ? 0 : 20),
+              y: r * 100,
+              r: Math.random() * 2 + 1
+            });
+          }
+        }
+        // 横向边
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols - 1; c++) {
+            const i = r * cols + c;
+            if (Math.random() > 0.2) {
+              edges.push({ a: nodes[i], b: nodes[i + 1] });
+            }
+          }
+        }
+        // 纵向边
+        for (let r = 0; r < rows - 1; r++) {
+          for (let c = 0; c < cols; c++) {
+            const i = r * cols + c;
+            if (Math.random() > 0.3) {
+              edges.push({ a: nodes[i], b: nodes[i + cols] });
+            }
+          }
+        }
+        // 生成移动粒子（代表车辆）
+        for (let i = 0; i < 40; i++) {
+          const e = edges[Math.floor(Math.random() * edges.length)];
+          particles.push({ edge: e, t: Math.random(), speed: 0.002 + Math.random() * 0.004, color: Math.random() > 0.5 ? '#1a56db' : '#0d9488' });
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        // 路网线
+        ctx.strokeStyle = 'rgba(30, 80, 150, 0.18)';
+        ctx.lineWidth = 1;
+        for (const e of edges) {
+          ctx.beginPath();
+          ctx.moveTo(e.a.x, e.a.y);
+          ctx.lineTo(e.b.x, e.b.y);
+          ctx.stroke();
+        }
+        // 节点
+        for (const n of nodes) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(30, 80, 200, 0.25)';
+          ctx.fill();
+        }
+        // 粒子（车辆）
+        for (const p of particles) {
+          p.t += p.speed;
+          if (p.t > 1) {
+            p.t = 0;
+            p.edge = edges[Math.floor(Math.random() * edges.length)];
+          }
+          const x = p.edge.a.x + (p.edge.b.x - p.edge.a.x) * p.t;
+          const y = p.edge.a.y + (p.edge.b.y - p.edge.a.y) * p.t;
+          ctx.beginPath();
+          ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 6;
+          ctx.shadowColor = p.color;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      draw();
+    })();
+
+    // 时钟
+    function updateTime() {
+      const el = document.getElementById('currentTime');
+      if (el) {
+        el.textContent = new Date().toLocaleString('zh-CN', { hour12: false });
+      }
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // 密码显示切换
+    document.getElementById('togglePw').addEventListener('click', function () {
+      const pw = document.getElementById('password');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+    });
+
+    // 登录
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const errEl = document.getElementById('loginError');
+      const btnText = document.querySelector('.btn-text');
+      const btnLoading = document.querySelector('.btn-loading');
+
+      errEl.style.display = 'none';
+
+      if (!username || !password) {
+        errEl.textContent = '请输入用户名和密码';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      // 内置账号校验
+      const accounts = { 'admin': 'admin123', 'planner': 'plan2024', 'engineer': 'eng@2024' };
+
+      btnText.style.display = 'none';
+      btnLoading.style.display = 'inline-flex';
+
+      setTimeout(function () {
+        if (accounts[username] && accounts[username] === password) {
+          if (document.getElementById('rememberMe').checked) {
+            sessionStorage.setItem('tsis_user', username);
+          }
+          sessionStorage.setItem('tsis_logged', '1');
+          sessionStorage.setItem('tsis_user', username);
+          window.location.href = 'main.html';
+        } else {
+          errEl.textContent = '用户名或密码错误，请重试';
+          errEl.style.display = 'block';
+          btnText.style.display = 'inline';
+          btnLoading.style.display = 'none';
+        }
+      }, 800);
+    });
+  </script>
+</body>
+
+</html>

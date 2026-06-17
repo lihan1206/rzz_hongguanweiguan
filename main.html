@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="宏观微观一体化交通组织仿真与分析平台">
+  <title>宏观微观一体化交通组织仿真与分析平台</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="appRoot">
+
+  <!-- ═══════════ 顶部工具栏 ═══════════ -->
+  <header id="toolbar">
+    <!-- 品牌标识 -->
+    <div class="toolbar-logo">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="16" cy="16" r="14" stroke="#1a56db" stroke-width="1.5" opacity="0.5"/>
+        <line x1="16" y1="4" x2="16" y2="28" stroke="#1a56db" stroke-width="2"/>
+        <line x1="4" y1="16" x2="28" y2="16" stroke="#1a56db" stroke-width="2"/>
+        <circle cx="16" cy="16" r="2.5" fill="#1a56db"/>
+        <circle cx="16" cy="6"  r="1.8" fill="#0d9488"/>
+        <circle cx="16" cy="26" r="1.8" fill="#0d9488"/>
+        <circle cx="6"  cy="16" r="1.8" fill="#0d9488"/>
+        <circle cx="26" cy="16" r="1.8" fill="#0d9488"/>
+        <circle cx="10" cy="10" r="1.3" fill="#3b82f6" opacity="0.8"/>
+        <circle cx="22" cy="22" r="1.3" fill="#3b82f6" opacity="0.8"/>
+        <circle cx="22" cy="10" r="1.3" fill="#14b8a6" opacity="0.8"/>
+      </svg>
+      宏观微观一体化交通仿真分析平台
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- 路网操作 -->
+    <div class="toolbar-group">
+      <button class="tb-btn" id="btnResetView" title="重置地图视图">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+        重置视图
+      </button>
+      <button class="tb-btn" id="btnLocate" title="定位至路网范围">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+        路网定位
+      </button>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- 方案选择 -->
+    <div class="scheme-select-wrap">
+      <label>配时方案：</label>
+      <select class="scheme-select" id="schemeSelect">
+        <option value="baseline">基准方案（现状）</option>
+        <option value="optA">优化方案A（绿信比）</option>
+        <option value="optB">优化方案B（绿波协调）</option>
+      </select>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <!-- 仿真控制 -->
+    <div class="sim-controls">
+      <button class="tb-btn" id="tbSimStart" title="启动仿真">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+        启动仿真
+      </button>
+      <button class="tb-btn" id="tbSimPause" title="暂停/继续">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+        暂停
+      </button>
+      <button class="tb-btn" id="tbSimStop" title="停止仿真">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"/></svg>
+        停止
+      </button>
+      <div class="sim-clock" id="simClock">00:00</div>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <button class="tb-btn" onclick="openHelp()" title="帮助">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+      帮助
+    </button>
+  </header>
+
+  <!-- ═══════════ 左侧导航 ═══════════ -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="user-info">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div>
+          <div class="user-name" id="userName">admin</div>
+          <div class="user-role">交通规划工程师</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">基础功能</div>
+        <div class="nav-item" id="nav-network" onclick="switchView('network')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd"/></svg>
+          路网管理
+        </div>
+        <div class="nav-item" id="nav-flow" onclick="switchView('flow')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+          宏观流量
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">仿真控制</div>
+        <div class="nav-item" id="nav-simulation" onclick="switchView('simulation')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7h-3a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707L16 7.586A1 1 0 0015.293 7H14z"/></svg>
+          微观仿真
+        </div>
+        <div class="nav-item" id="nav-signal" onclick="switchView('signal')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+          信号配时
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">决策支持</div>
+        <div class="nav-item" id="nav-analysis" onclick="switchView('analysis')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+          方案分析
+        </div>
+        <div class="nav-item" id="nav-export" onclick="switchView('export')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+          结果导出
+        </div>
+      </div>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button class="logout-btn" onclick="doLogout()">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd"/></svg>
+        退出登录
+      </button>
+    </div>
+  </aside>
+
+  <!-- ═══════════ 地图区域 ═══════════ -->
+  <main id="mapArea">
+    <!-- Leaflet 地图挂载点 -->
+    <div id="mapEl"></div>
+
+    <!-- 地图浮层工具 -->
+    <div class="map-float-tools">
+      <button class="map-tool-btn" title="放大" onclick="mapInstance&&mapInstance.zoomIn()">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+      </button>
+      <button class="map-tool-btn" title="缩小" onclick="mapInstance&&mapInstance.zoomOut()">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+      </button>
+      <button class="map-tool-btn" title="全图范围" onclick="mapInstance&&mapInstance.fitBounds([[30.570,104.060],[30.590,104.086]])">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H6.414l2.293 2.293a1 1 0 11-1.414 1.414L5 6.414V8a1 1 0 01-2 0V4zm9 1a1 1 0 110-2h4a1 1 0 011 1v4a1 1 0 11-2 0V6.414l-2.293 2.293a1 1 0 11-1.414-1.414L13.586 5H12zm-9 7a1 1 0 112 0v1.586l2.293-2.293a1 1 0 111.414 1.414L6.414 15H8a1 1 0 110 2H4a1 1 0 01-1-1v-4zm13-1a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 110-2h1.586l-2.293-2.293a1 1 0 111.414-1.414L15 13.586V12a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+      </button>
+    </div>
+
+    <!-- 图例 -->
+    <div class="map-legend" id="mapLegend">
+      <div class="legend-title">V/C 饱和度</div>
+      <div class="legend-item"><div class="legend-color" style="background:#22c55e"></div>畅通（≤0.6）</div>
+      <div class="legend-item"><div class="legend-color" style="background:#86efac"></div>基本畅通（0.6-0.7）</div>
+      <div class="legend-item"><div class="legend-color" style="background:#f59e0b"></div>轻度拥堵（0.7-0.8）</div>
+      <div class="legend-item"><div class="legend-color" style="background:#f97316"></div>中度拥堵（0.8-0.9）</div>
+      <div class="legend-item"><div class="legend-color" style="background:#ef4444"></div>严重拥堵（>0.9）</div>
+      <div class="divider" style="margin:8px 0"></div>
+      <div class="legend-title">路段类型</div>
+      <div class="legend-item"><div class="legend-color" style="background:#f97316;height:3px;margin-top:1px"></div>主干道</div>
+      <div class="legend-item"><div class="legend-color" style="background:#3b82f6;height:3px;margin-top:1px"></div>次干道</div>
+      <div class="legend-item"><div class="legend-color" style="background:#22c55e;height:3px;margin-top:1px"></div>支路</div>
+    </div>
+
+    <!-- 交叉口微观弹窗 -->
+    <div id="microModal" style="display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:600;background:var(--panel);border:1px solid var(--border2);border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.8);min-width:340px">
+      <div class="popup-header" style="margin-bottom:12px">
+        <div style="font-size:13px;font-weight:600" id="microModalTitle">交叉口详情</div>
+        <button class="popup-close" onclick="closeMicroModal()">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+        </button>
+      </div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:8px">微观车辆运动动画 · 信号灯联动</div>
+      <canvas id="microCanvas" width="308" height="240"></canvas>
+      <div style="margin-top:10px;font-size:11px;color:#64748b;display:flex;gap:16px">
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:4px"></span>绿灯通行</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:4px"></span>红灯停车</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:4px"></span>黄灯减速</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═══════════ 右侧面板 ═══════════ -->
+  <aside id="rightPanel">
+    <div id="rightPanelInner" style="display:flex;flex-direction:column;height:100%;overflow:hidden"></div>
+  </aside>
+
+  <!-- ═══════════ 状态栏 ═══════════ -->
+  <footer id="statusBar">
+    <div class="status-item">
+      <span class="dot"></span>
+      <span>系统正常</span>
+    </div>
+    <div class="status-item">
+      坐标：<span class="status-val" id="statusCoord">—</span>
+    </div>
+    <div class="status-item">
+      缩放：<span class="status-val" id="statusZoom">L14</span>
+    </div>
+    <div class="status-item">
+      路网车辆：<span class="status-val" id="statusVehicles">0</span> 辆
+    </div>
+    <div class="status-item" style="margin-left:auto">
+      当前时间：<span class="status-val" id="statusTime">--:--:--</span>
+    </div>
+  </footer>
+
+</div><!-- /#appRoot -->
+
+<!-- 通知容器 -->
+<div id="toastWrap" class="toast-wrap"></div>
+
+<!-- JS 加载顺序：数据 → 仿真 → 地图 → 分析 → 图表 → 导出 → UI → 入口 -->
+<script src="js/data.js"></script>
+<script src="js/simulation.js"></script>
+<script src="js/mapManager.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/export.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
